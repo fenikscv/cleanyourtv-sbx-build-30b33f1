@@ -20,12 +20,12 @@ class NoRedirect(HTTPRedirectHandler):
 
 opener = build_opener(ProxyHandler({}), NoRedirect)
 
-def fetch(url, limit):
+def fetch(url, limit, *, with_headers=False):
     with opener.open(url, timeout=20) as response:
         data = response.read(limit + 1)
         if len(data) > limit:
             raise ValueError("Oversized Maven response")
-        return data
+        return (data, response.headers) if with_headers else data
 
 class MavenMirror(BaseHTTPRequestHandler):
     def do_HEAD(self):
@@ -44,18 +44,21 @@ class MavenMirror(BaseHTTPRequestHandler):
             return
         url = ORIGINS[prefix] + relative
         try:
-            body = fetch(url, MAX_SIZE)
+            body, headers = fetch(url, MAX_SIZE, with_headers=True)
             if not relative.endswith((".sha1", ".sha256", ".sha512", ".md5")):
                 for suffix, algorithm, length in ((".sha256", sha256, 64), (".sha1", sha1, 40)):
-                    try:
-                        raw = fetch(url + suffix, 4096).decode("ascii").split()
-                    except HTTPError as error:
-                        if error.code == 404:
-                            continue
-                        raise
-                    if not raw or not re.fullmatch(f"[0-9a-fA-F]{{{length}}}", raw[0]):
+                    published = headers.get("X-Checksum-" + suffix[1:])
+                    if published is None:
+                        try:
+                            raw = fetch(url + suffix, 4096).decode("ascii").split()
+                            published = raw[0] if raw else ""
+                        except HTTPError as error:
+                            if error.code == 404:
+                                continue
+                            raise
+                    if not re.fullmatch(f"[0-9a-fA-F]{{{length}}}", published):
                         raise ValueError("Invalid published checksum")
-                    if algorithm(body).hexdigest() != raw[0].lower():
+                    if algorithm(body).hexdigest() != published.lower():
                         raise ValueError("Published checksum mismatch")
                     with LOG.open("a") as report:
                         report.write(f"{sha256(body).hexdigest()}\t{suffix[1:]}\t{url}\n")
