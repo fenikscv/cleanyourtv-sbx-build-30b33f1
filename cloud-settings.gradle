@@ -1,0 +1,15 @@
+pluginManagement {
+    repositories {
+        maven { url = uri("http://172.30.247.1:18765/google"); allowInsecureProtocol = true }
+        maven { url = uri("http://172.30.247.1:18765/central"); allowInsecureProtocol = true }
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        maven { url = uri("http://172.30.247.1:18765/google"); allowInsecureProtocol = true }
+        maven { url = uri("http://172.30.247.1:18765/central"); allowInsecureProtocol = true }
+    }
+}
+rootProject.name = "tvhome"
+include ':app'

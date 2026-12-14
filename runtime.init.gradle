@@ -1,0 +1,14 @@
+allprojects {
+    afterEvaluate {
+        if (path == ':app') {
+            tasks.register('printRuntimeCoordinates') {
+                doLast {
+                    def ids = configurations.releaseRuntimeClasspath.incoming.resolutionResult.allComponents
+                        .collect { it.moduleVersion }.findAll { it != null && it.group && it.version }
+                        .collect { "${it.group}:${it.name}:${it.version}" }.toSorted()
+                    file('/state/runtime-coordinates.txt').text = ids.join('\n') + '\n'
+                }
+            }
+        }
+    }
+}

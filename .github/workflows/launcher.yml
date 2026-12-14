@@ -1,0 +1,30 @@
+name: CleanYourTV offline launcher
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build pinned launcher
+        run: bash cloud-build.sh
+      - name: Upload audit
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cleanyourtv-build-audit
+          path: audit/
+          if-no-files-found: ignore
+          retention-days: 1
+      - name: Upload locally signed release build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: cleanyourtv-launcher-sbx
+          path: result/
+          if-no-files-found: error
+          retention-days: 1
